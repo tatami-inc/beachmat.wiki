@@ -1,6 +1,4 @@
-# General design
-
-## Linking considerations
+# Linking considerations
 
 The current API design involves the user `#include`ing a lot of headers while _also_ having to link to the _beachmat_ shared library. This was simply the most convenient state compared to the alternatives:
 
@@ -9,7 +7,7 @@ The current API design involves the user `#include`ing a lot of headers while _a
 
 So, the current state is a compromise between the two, with a heavy `#include` load because of the templates and a shared library to handle the non-template methods as well as the HDF5 library. 
 
-## Composition and inheritance
+# Composition and inheritance
 
 We have used inheritance to define the `*_matrix` interface, so that run-time polymorphism is possible for different matrix classes.
 However, value extraction is executed by separate `*_reader` classes that are _contained_ within the interface, i.e., are data members of the user-visible `&_matrix` object.
@@ -17,10 +15,18 @@ This allows us to re-use extraction methods for different interfaces.
 In particular, the `character_matrix` interface differs from the others, so a single set of inheritance templates is not possible.
 It also allows us to template the internal (non-virtual) methods so that the overloaded virtual interface methods need only be trivial wrappers.
 
+# Type handling
+
 ## Templating
 
 The two major templated values are `T` and `V`; `T` for the return type of `get`, `V` for the Rcpp::Vector class used for internal storage and iterators.
 Any combination of template arguments is permitted where an element of `V` can be successfully converted to type `T`.
+
+## Integer conversions
+
+**All** integers related to array lengths or indices are `size_t`, or will be coerced to such if they are not (e.g., the `i` and `p` values in a sparse matrix).
+This eliminates warnings about signed/unsigned integer comparisons while being explicit about the interpretation of each integer type in any given context. 
+It may result in a slight decrease in efficiency if `int`s need to get promoted to `size_t`s, but any difference is probably quite mild.
 
 # Input API
 
@@ -35,5 +41,5 @@ This ensures that the data is `PROTECT`ed for the lifetime of the class instance
 Otherwise, one could imagine a situation where the class is instantiated from a `RObject`; the `RObject` is destroyed; and garbage collection occurs.
 This would invalidate the pointers in the class instance.
 
-It would be nice to allow the get_* methods to take any random access iterator; however, virtual methods cannot be templated.
+It would be nice to allow the `get_*` methods to take any random access iterator; however, virtual methods cannot be templated.
 We could add a template argument to the entire class, but this would only allow it to take either a random access iterator or a pointer (not both).
